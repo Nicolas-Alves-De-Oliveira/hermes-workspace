@@ -99,3 +99,19 @@ test('does not create a profile for an unknown model without a provider', async 
   assert.equal(posts, 0)
 })
 
+
+test('tells the user to start Hermes Mini when remote profile requests are offline', async () => {
+  const fetcher = async () => Response.json({
+    error: 'Hermes Mini está desconectado. Inicie iniciar.bat na máquina do agente.',
+    code: 'HERMES_MINI_OFFLINE',
+  }, { status: 503 })
+
+  await assert.rejects(
+    createRemoteProfile(fetcher, 'lia', { model: 'auto:smart' }),
+    /Hermes Mini.*inicie iniciar\\.bat/i,
+  )
+  await assert.rejects(
+    createRemoteProfile(fetcher, 'lia', {}),
+    /Hermes Mini.*inicie iniciar\\.bat/i,
+  )
+})

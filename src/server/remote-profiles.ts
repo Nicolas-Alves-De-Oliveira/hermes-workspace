@@ -36,6 +36,21 @@ function profileName(name: string): string {
   return result
 }
 
+async function requireRemoteSuccess(response: Response, fallback: string): Promise<void> {
+  if (response.ok) return
+  const data: unknown = await response.json().catch(() => null)
+  const result = data && typeof data === 'object' && !Array.isArray(data)
+    ? data as Record<string, unknown>
+    : {}
+  if (result.code === 'HERMES_MINI_OFFLINE') {
+    throw new Error('Hermes Mini está desconectado. Inicie iniciar.bat na máquina do agente e aguarde a conexão.')
+  }
+  if (result.code === 'HERMES_BACKUP_FAILED') {
+    throw new Error('O perfil pode ter sido criado localmente, mas o backup no GitHub falhou. Confira antes de repetir.')
+  }
+  throw new Error(typeof result.error === 'string' ? result.error : `${fallback} (${response.status})`)
+}
+
 async function send(fetcher: DashboardFetch, path: string, method: string, body: object): Promise<Record<string, unknown>> {
   const response = await fetcher(path, {
     method,
@@ -43,7 +58,7 @@ async function send(fetcher: DashboardFetch, path: string, method: string, body:
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   })
-  if (!response.ok) throw new Error(`Remote profile request failed (${response.status})`)
+  await requireRemoteSuccess(response, 'Remote profile request failed')
   const data: unknown = await response.json()
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid dashboard response')
   const result = data as Record<string, unknown>
@@ -61,7 +76,7 @@ export async function createRemoteProfile(fetcher: DashboardFetch, name: string,
     const response = await fetcher('/api/profiles', {
       method: 'GET', signal: AbortSignal.timeout(30_000),
     })
-    if (!response.ok) throw new Error('Could not read the default profile model')
+    await requireRemoteSuccess(response, 'Could not read the default profile model')
     const result = await response.json() as {
       profiles?: Array<{ is_default?: boolean; model?: string }>
     }
@@ -94,7 +109,7 @@ export async function updateRemoteProfile(fetcher: DashboardFetch, name: string,
     const response = await fetcher('/api/profiles', {
       method: 'GET', signal: AbortSignal.timeout(30_000),
     })
-    if (!response.ok) throw new Error('Could not read the current profile model')
+    await requireRemoteSuccess(response, 'Could not read the current profile model')
     const result = await response.json() as {
       profiles?: Array<{ name?: string; model?: unknown; provider?: unknown }>
     }
