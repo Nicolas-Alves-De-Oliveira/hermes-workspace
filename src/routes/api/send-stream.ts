@@ -22,6 +22,7 @@ import { getDiscoveredModels, getLocalProviderDef } from '../../server/local-pro
 import { openaiChat } from '../../server/openai-compat-api'
 import { streamResponses } from '../../server/responses-api'
 import { selectPortableConversationHistory } from '../../server/portable-history'
+import { remoteProfileBaseUrl } from '../../server/remote-profile-routing'
 import {
   SESSIONS_API_UNAVAILABLE_MESSAGE,
   createSession,
@@ -352,9 +353,22 @@ export const Route = createFileRoute('/api/send-stream')({
         // Check if the selected model is a local provider model — force portable + direct routing
         let chatMode = getChatMode()
         let localBaseUrl: string | undefined
+        let profileBaseUrl: string | undefined
+        try {
+          profileBaseUrl = remoteProfileBaseUrl(
+            rawSessionKey,
+            process.env.HERMES_REMOTE_PROFILES === '1',
+            process.env.HERMES_API_URL || '',
+          )
+        } catch {
+          return new Response(JSON.stringify({ ok: false, error: 'Invalid remote profile configuration' }), {
+            status: 400, headers: { 'Content-Type': 'application/json' },
+          })
+        }
+        if (profileBaseUrl) chatMode = 'portable'
         const requestModel = typeof body.model === 'string' ? body.model : ''
         const bareModel = requestModel.includes('/') ? requestModel.split('/').slice(1).join('/') : requestModel
-        if (requestModel) {
+        if (requestModel && !profileBaseUrl) {
           const discoveredModels = getDiscoveredModels()
           const localMatch = discoveredModels.find((m) => m.id === requestModel || m.id === bareModel)
           if (localMatch) {
@@ -604,7 +618,7 @@ export const Route = createFileRoute('/api/send-stream')({
                   // automatically on any error to the existing
                   // openaiChat path.
                   const useResponsesApi =
-                    process.env.HERMES_USE_RESPONSES === '1' && !localBaseUrl
+                    process.env.HERMES_USE_RESPONSES === '1' && !localBaseUrl && !profileBaseUrl
                   if (useResponsesApi) {
                     const thinking = ''
                     // Track tool calls by callId so a `tool.completed`
@@ -766,7 +780,7 @@ export const Route = createFileRoute('/api/send-stream')({
                     signal: abortController.signal,
                     stream: true,
                     sessionId: portableSessionKey,
-                    baseUrl: localBaseUrl,
+                    baseUrl: profileBaseUrl || localBaseUrl,
                   })
 
                   let thinking = ''
@@ -1551,3 +1565,4 @@ export const Route = createFileRoute('/api/send-stream')({
     },
   },
 })
+

@@ -2,8 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { json } from '@tanstack/react-start'
 import { isAuthenticated } from '../../../server/auth-middleware'
 import { updateProfileConfig } from '../../../server/profiles-browser'
-import { dashboardFetch } from '../../../server/gateway-capabilities'
-import { updateRemoteProfile } from '../../../server/remote-profiles'
+import { createProfileFetcher, updateRemoteProfile } from '../../../server/remote-profiles'
 import { requireJsonContentType } from '../../../server/rate-limit'
 
 export const Route = createFileRoute('/api/profiles/update')({
@@ -24,10 +23,11 @@ export const Route = createFileRoute('/api/profiles/update')({
             return json({ error: 'patch is required' }, { status: 400 })
           }
           if (process.env.HERMES_REMOTE_PROFILES === '1') {
-            if (!process.env.HERMES_DASHBOARD_URL?.trim()) {
-              throw new Error('Remote profiles require HERMES_DASHBOARD_URL')
-            }
-            await updateRemoteProfile(dashboardFetch, body.name || '', body.patch)
+            const remoteFetch = createProfileFetcher(
+              process.env.HERMES_PROFILES_API_URL || '',
+              process.env.HERMES_API_TOKEN || '',
+            )
+            await updateRemoteProfile(remoteFetch, body.name || '', body.patch)
             return json({ ok: true })
           }
           const profile = updateProfileConfig(body.name || '', body.patch)

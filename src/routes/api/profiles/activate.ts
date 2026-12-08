@@ -13,6 +13,9 @@ export const Route = createFileRoute('/api/profiles/activate')({
         }
         const csrfCheck = requireJsonContentType(request)
         if (csrfCheck) return csrfCheck
+        if (process.env.HERMES_REMOTE_PROFILES === '1') {
+          return json({ error: 'Activating remote profiles is not supported yet' }, { status: 501 })
+        }
         try {
           const body = (await request.json()) as { name?: string }
           setActiveProfile(body.name || '')
@@ -32,3 +35,4 @@ export const Route = createFileRoute('/api/profiles/activate')({
     },
   },
 })
+

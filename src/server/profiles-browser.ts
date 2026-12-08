@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import YAML from 'yaml'
+import { createProfileFetcher } from './remote-profiles'
 
 export type ProfileSummary = {
   name: string
@@ -194,6 +195,9 @@ function extractSystemPrompt(
 // ---------------------------------------------------------------------------
 
 function getDashboardUrl(): string | undefined {
+  if (process.env.HERMES_REMOTE_PROFILES === '1') {
+    return process.env.HERMES_PROFILES_API_URL?.trim() || undefined
+  }
   const url = process.env.HERMES_DASHBOARD_URL?.trim()
   return url || undefined
 }
@@ -219,10 +223,13 @@ async function fetchDashboardProfiles(): Promise<{
     const headers: Record<string, string> = {}
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${dashboardUrl}/api/profiles`, {
-      headers,
-      signal: AbortSignal.timeout(5000),
-    })
+    const response = process.env.HERMES_REMOTE_PROFILES === '1'
+      ? await createProfileFetcher(dashboardUrl, token || '')('/api/profiles', {
+          headers, signal: AbortSignal.timeout(30_000),
+        })
+      : await fetch(`${dashboardUrl}/api/profiles`, {
+          headers, signal: AbortSignal.timeout(5000),
+        })
     if (!response.ok) return null
 
     const data = (await response.json()) as {
@@ -285,6 +292,9 @@ export async function listProfilesWithFallback(): Promise<{
   // Try dashboard first for split-host deployments
   const dashboardResult = await fetchDashboardProfiles()
   if (dashboardResult) return dashboardResult
+  if (process.env.HERMES_REMOTE_PROFILES === '1') {
+    throw new Error('Remote profiles are unavailable')
+  }
 
   // Fall back to filesystem (colocated deployment)
   return {
@@ -299,6 +309,33 @@ export async function listProfilesWithFallback(): Promise<{
 export async function readProfileWithFallback(
   name: string,
 ): Promise<ProfileDetail> {
+  if (process.env.HERMES_REMOTE_PROFILES === '1') {
+    const normalized = name.trim() || 'default'
+    const result = await fetchDashboardProfiles()
+    if (!result) throw new Error('Remote profiles are unavailable')
+    const match = result.profiles.find((profile) => profile.name === normalized)
+    if (!match) throw new Error('Profile not found')
+    let systemPrompt = ''
+    if (normalized !== 'default') {
+      const fetchRemote = createProfileFetcher(
+        process.env.HERMES_PROFILES_API_URL || '',
+        process.env.HERMES_API_TOKEN || '',
+      )
+      const response = await fetchRemote(`/api/profiles/${encodeURIComponent(validateProfileName(normalized))}/soul`, {
+        method: 'GET',
+        signal: AbortSignal.timeout(30_000),
+      })
+      if (!response.ok) throw new Error('Remote profile instructions are unavailable')
+      const data = await response.json() as { content?: unknown }
+      if (typeof data.content !== 'string') throw new Error('Invalid remote profile instructions')
+      systemPrompt = data.content
+    }
+    return {
+      name: match.name, path: match.path, active: match.active,
+      config: { model: match.model || '', provider: match.provider || '' },
+      description: match.description || '', systemPrompt, hasEnv: match.hasEnv,
+    }
+  }
   // Try filesystem first (fast path for colocated deployments)
   const normalized = name.trim() || 'default'
   const profilePath =
@@ -674,3 +711,4 @@ export function renameProfile(oldName: string, newName: string): ProfileDetail {
   }
   return readProfile(to)
 }
+
