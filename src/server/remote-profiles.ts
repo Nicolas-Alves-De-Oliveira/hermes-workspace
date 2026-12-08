@@ -43,11 +43,13 @@ export async function updateRemoteProfile(fetcher: DashboardFetch, name: string,
   for (const value of Object.values(patch)) {
     if (value !== undefined && typeof value !== 'string') throw new Error('Invalid profile update')
   }
+  if ((patch.model !== undefined || patch.provider !== undefined) && (!patch.model || !patch.provider)) {
+    throw new Error('Both provider and model are required')
+  }
   const prefix = `/api/profiles/${encodeURIComponent(normalized)}`
   if (typeof patch.system_prompt === 'string') await send(fetcher, `${prefix}/soul`, 'PUT', { content: patch.system_prompt })
   if (typeof patch.description === 'string') await send(fetcher, `${prefix}/description`, 'PUT', { description: patch.description })
   if (patch.model !== undefined || patch.provider !== undefined) {
-    if (!patch.model || !patch.provider) throw new Error('Both provider and model are required')
     await send(fetcher, `${prefix}/model`, 'PUT', { model: patch.model, provider: patch.provider })
   }
 }
