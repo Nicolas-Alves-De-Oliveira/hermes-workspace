@@ -1032,13 +1032,6 @@ function ChatSidebarComponent({
       label: 'MCP',
       active: isMcpActive,
     },
-    {
-      kind: 'link',
-      to: '/profiles',
-      icon: UserMultipleIcon,
-      label: t('nav.profiles'),
-      active: pathname === '/profiles',
-    },
   ]
 
   const systemItems: Array<NavItemDef> = []
