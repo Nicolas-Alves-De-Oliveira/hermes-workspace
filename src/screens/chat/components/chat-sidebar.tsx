@@ -1009,6 +1009,13 @@ function ChatSidebarComponent({
       label: 'Conductor',
       active: isConductorActive,
     },
+    {
+      kind: 'link',
+      to: '/uso-llm',
+      icon: DashboardSquare01Icon,
+      label: 'Uso do FreeLLMAPI',
+      active: pathname.startsWith('/uso-llm'),
+    },
   ]
 
   const knowledgeItems: Array<NavItemDef> = [
