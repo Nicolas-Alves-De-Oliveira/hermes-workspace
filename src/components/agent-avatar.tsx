@@ -142,8 +142,8 @@ function AgentAvatar({
             </span>
           ) : (
             <img
-              src="/claude-avatar.webp"
-              alt="Hermes Agent"
+              src="/montana-logo.jpg"
+              alt="Montana"
               className={cn(
                 getLogoSizeClassName(size),
                 iconClassName,
