@@ -48,6 +48,32 @@ export const Route = createFileRoute('/api/mcp/hub-search')({
         const rawLimit = url.searchParams.get('limit') ?? '20'
         const rawOffset = url.searchParams.get('offset') ?? '0'
 
+        if (rawSource === 'registry') {
+          const registry = new URL('https://registry.modelcontextprotocol.io/v0.1/servers')
+          registry.searchParams.set('limit', '30')
+          registry.searchParams.set('version', 'latest')
+          if (q.trim()) registry.searchParams.set('search', q.trim().slice(0, 120))
+          const cursor = url.searchParams.get('cursor')
+          if (cursor && cursor.length <= 1024) registry.searchParams.set('cursor', cursor)
+          try {
+            const response = await fetch(registry, { signal: AbortSignal.timeout(15_000) })
+            if (!response.ok) throw new Error('Registro indisponível')
+            const body = await response.json() as {
+              servers?: Array<{ server?: { name?: string; title?: string; description?: string; websiteUrl?: string; repository?: { url?: string } } }>
+              metadata?: { nextCursor?: string }
+            }
+            const results = (body.servers ?? []).flatMap(({ server }) => server?.name ? [{
+              name: server.name,
+              title: server.title || server.name,
+              description: server.description || '',
+              homepage: server.websiteUrl || server.repository?.url || '',
+            }] : [])
+            return Response.json({ ok: true, results, nextCursor: body.metadata?.nextCursor || null })
+          } catch {
+            return Response.json({ ok: false, error: 'Não foi possível carregar o catálogo. Tente novamente.' }, { status: 502 })
+          }
+        }
+
         const source: SearchSource = VALID_SOURCES.has(rawSource)
           ? (rawSource as SearchSource)
           : 'all'
