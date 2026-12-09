@@ -13,7 +13,6 @@ import {
   MessageMultiple01Icon,
   Moon02Icon,
   PuzzleIcon,
-  Rocket01Icon,
   Search01Icon,
   Settings01Icon,
   Sun02Icon,
@@ -740,7 +739,6 @@ function ChatSidebarComponent({
   const isJobsActive = pathname === '/jobs'
   const isMemoryActive = pathname === '/memory'
   const isTasksActive = pathname === '/tasks'
-  const isConductorActive = pathname === '/conductor'
   const isOperationsActive = pathname === '/operations'
   const isSwarmActive = pathname === '/swarm' || pathname === '/swarm2'
   const echoStudioEnabled = useSettingsStore(
@@ -1001,13 +999,6 @@ function ChatSidebarComponent({
       icon: Clock01Icon,
       label: t('nav.jobs'),
       active: isJobsActive,
-    },
-    {
-      kind: 'link',
-      to: '/conductor',
-      icon: Rocket01Icon,
-      label: 'Conductor',
-      active: isConductorActive,
     },
     {
       kind: 'link',
