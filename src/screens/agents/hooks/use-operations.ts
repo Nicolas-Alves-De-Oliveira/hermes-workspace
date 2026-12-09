@@ -245,9 +245,9 @@ async function fetchClaudeProfiles(): Promise<ClaudeProfileSummary[]> {
 // Operations UI expects. Each profile becomes one agent.
 async function fetchOperationsConfig(): Promise<ConfigPayload> {
   const profiles = await fetchClaudeProfiles()
-  const list = profiles.map((profile) => ({
+  const list = profiles.filter((profile) => profile.name !== 'default').map((profile) => ({
     id: profile.name,
-    name: profile.name === 'default' ? 'Workspace' : profile.name,
+    name: profile.name,
     model: profile.model || '',
     workspace: profile.path,
     agentDir: profile.path,
