@@ -638,6 +638,7 @@ export function useOperations() {
       emoji: string
       systemPrompt: string
       description?: string
+      skillIds?: string[]
     }) => {
       const id = normalizeAgentId(input.name)
       if (!id) throw new Error('Agent name is required')
@@ -660,6 +661,22 @@ export function useOperations() {
           system_prompt: input.systemPrompt.trim() || undefined,
           description: input.description?.trim() || undefined,
         })
+      }
+      let skillFailures = 0
+      for (const skillId of input.skillIds ?? []) {
+        try {
+          const response = await fetch('/api/montana-skills', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'assign', agent: id, skillId }),
+          })
+          if (!response.ok) skillFailures++
+        } catch {
+          skillFailures++
+        }
+      }
+      if (skillFailures) {
+        toast(`Agente criado, mas ${skillFailures} Skill(s) não foram adicionadas. Confira na página Skills antes de tentar novamente.`, { type: 'error' })
       }
       persistAgentMeta(id, {
         emoji: input.emoji.trim() || createFallbackEmoji(id),

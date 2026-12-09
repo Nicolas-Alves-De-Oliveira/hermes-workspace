@@ -146,6 +146,7 @@ export function OperationsNewAgentModal({
     model: string
     systemPrompt: string
     description?: string
+    skillIds?: string[]
   }) => Promise<unknown>
   isSaving: boolean
 }) {
@@ -155,6 +156,7 @@ export function OperationsNewAgentModal({
   const [model, setModel] = useState(defaultModel)
   const [description, setDescription] = useState('')
   const [systemPrompt, setSystemPrompt] = useState('')
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([])
 
   useEffect(() => {
     if (!open) return
@@ -164,6 +166,7 @@ export function OperationsNewAgentModal({
     setModel(defaultModel)
     setDescription('')
     setSystemPrompt('')
+    setSelectedSkills([])
   }, [defaultModel, open])
 
   function applyPreset(next: string) {
@@ -175,6 +178,16 @@ export function OperationsNewAgentModal({
     setDescription(preset.description)
     setSystemPrompt(preset.systemPrompt)
   }
+
+  const skillsQuery = useQuery({
+    queryKey: ['montana', 'skills'],
+    queryFn: async (): Promise<{ skills: Array<{ id: string; name: string; description: string }> }> => {
+      const response = await fetch('/api/montana-skills')
+      if (!response.ok) throw new Error('Catálogo de Skills indisponível')
+      return response.json()
+    },
+    enabled: open,
+  })
 
   const modelsQuery = useQuery({
     queryKey: ['operations', 'models'],
@@ -198,7 +211,7 @@ export function OperationsNewAgentModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl rounded-3xl border border-[var(--theme-border2)] bg-[var(--theme-card)] p-6 shadow-[0_30px_100px_var(--theme-shadow)]"
+        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[var(--theme-border2)] bg-[var(--theme-card)] p-6 shadow-[0_30px_100px_var(--theme-shadow)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -301,6 +314,19 @@ export function OperationsNewAgentModal({
           />
         </label>
 
+        <fieldset className="mt-4 space-y-2">
+          <legend className="text-sm font-medium text-[var(--theme-text)]">Skills deste agente (opcional)</legend>
+          <p className="text-xs text-[var(--theme-muted)]">Selecione as Skills para disponibilizar ao agente. As cópias ficam no computador do Mini.</p>
+          {skillsQuery.isError ? <p className="text-xs text-amber-500">Catálogo indisponível. Você pode criar o agente e adicionar Skills depois.</p> : null}
+          <div className="max-h-36 space-y-2 overflow-y-auto rounded-xl border border-[var(--theme-border)] p-3">
+            {(skillsQuery.data?.skills ?? []).map(skill => <label key={skill.id} className="flex items-start gap-2 text-sm text-[var(--theme-text)]">
+              <input type="checkbox" checked={selectedSkills.includes(skill.id)} onChange={event => setSelectedSkills(current => event.target.checked ? [...current, skill.id] : current.filter(id => id !== skill.id))} />
+              <span>{skill.name}</span>
+            </label>)}
+            {!skillsQuery.isPending && !skillsQuery.data?.skills?.length ? <p className="text-xs text-[var(--theme-muted)]">Nenhuma Skill disponível.</p> : null}
+          </div>
+        </fieldset>
+
         <div className="mt-6 flex justify-end gap-3">
           <Button
             variant="secondary"
@@ -318,6 +344,7 @@ export function OperationsNewAgentModal({
                 model,
                 systemPrompt,
                 description,
+                skillIds: selectedSkills,
               }).then(() => onClose())
             }
             disabled={isSaving || !name.trim()}
