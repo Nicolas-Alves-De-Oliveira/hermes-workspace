@@ -73,7 +73,7 @@ function MontanaSkills() {
           <p className="text-xs font-medium uppercase text-primary-500">Montana · Conhecimento</p>
           <h1 className="mt-2 text-2xl font-medium">Skills</h1>
           <p className="mt-2 text-sm text-primary-500">Explore Skills incluídas, envie arquivos e disponibilize cada uma para um agente.</p>
-          <p className="mt-3 text-xs text-primary-500">As Skills enviadas ficam no computador do Mini e ainda não são incluídas no backup do GitHub.</p>
+          <p className="mt-3 text-xs text-primary-500">Skills enviadas e as atribuições aos agentes ficam no computador do Mini e ainda não entram no backup do GitHub.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <input ref={picker} type="file" accept=".md,.zip" className="sr-only" onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file) }} />
             <button type="button" disabled={busy} onClick={() => picker.current?.click()} className="rounded-lg bg-accent-500 px-4 py-2 text-sm font-medium text-primary-950">Enviar .md ou .zip</button>
