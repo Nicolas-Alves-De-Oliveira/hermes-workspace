@@ -14,7 +14,7 @@ export const Route = createFileRoute('/api/profiles/rename')({
         const csrfCheck = requireJsonContentType(request)
         if (csrfCheck) return csrfCheck
         if (process.env.HERMES_REMOTE_PROFILES === '1') {
-          return json({ error: 'Renaming remote profiles is not supported yet' }, { status: 501 })
+          return json({ error: 'Perfis remotos são identificadores técnicos e não podem ser renomeados. Para exibir Nicolas e sua foto, altere o perfil do usuário nas Configurações do Workspace.' }, { status: 501 })
         }
         try {
           const body = (await request.json()) as {
