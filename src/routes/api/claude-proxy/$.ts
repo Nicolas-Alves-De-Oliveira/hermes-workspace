@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { BEARER_TOKEN, CLAUDE_API } from '../../../server/gateway-capabilities'
 import { isAuthenticated } from '../../../server/auth-middleware'
+import { forwardProxyResponse } from '../../../server/proxy-response'
 
 /**
  * Vanilla hermes-agent (any version through 2026-05) does not expose
@@ -64,6 +65,7 @@ async function proxyRequest(request: Request, splat: string) {
     method: request.method,
     headers,
     redirect: 'manual',
+    signal: request.signal,
   }
 
   if (!['GET', 'HEAD'].includes(request.method.toUpperCase())) {
@@ -84,14 +86,7 @@ async function proxyRequest(request: Request, splat: string) {
     return fallbackAvailableModels(provider, authHeaders)
   }
 
-  const body = await upstream.text()
-  const responseHeaders = new Headers()
-  const contentType = upstream.headers.get('content-type')
-  if (contentType) responseHeaders.set('content-type', contentType)
-  return new Response(body, {
-    status: upstream.status,
-    headers: responseHeaders,
-  })
+  return forwardProxyResponse(upstream)
 }
 
 export const Route = createFileRoute('/api/claude-proxy/$')({

@@ -515,7 +515,7 @@ function HarnessChatNav({
           kind: 'link',
           to: '/chat',
           icon: MessageMultiple01Icon,
-          label: 'Chat',
+          label: t('nav.chat'),
           active,
         }}
         isCollapsed
